@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>title</key><string>液态玻璃26</string>
+    <key>items</key>
+    <array>
+        <dict>
+            <key>cell</key><string>PSGroupCell</string>
+            <key>label</key><string>基本设置</string>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSSwitchCell</string>
+            <key>label</key><string>启用插件</string>
+            <key>key</key><string>enabled</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><false/>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSSwitchCell</string>
+            <key>label</key><string>图标液态玻璃</string>
+            <key>key</key><string>iconGlass</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><true/>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSSwitchCell</string>
+            <key>label</key><string>Dock 液态玻璃</string>
+            <key>key</key><string>dockGlass</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><true/>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSSwitchCell</string>
+            <key>label</key><string>控制中心液态玻璃</string>
+            <key>key</key><string>controlCenterGlass</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><false/>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSTitleValueCell</string>
+            <key>cellClass</key><string>AxsLiquidGlass26SliderCell</string>
+            <key>label</key><string>液态强度</string>
+            <key>key</key><string>intensity</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><real>1.0</real>
+            <key>min</key><real>0.0</real>
+            <key>max</key><real>2.0</real>
+        </dict>
+    </array>
+</dict>
+</plist>

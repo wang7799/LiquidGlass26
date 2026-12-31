@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "name": "LiquidGlass26",
+  "id": "liquidglass26",
+  "display_name": "液态玻璃26",
+  "class_prefix": "AxsLiquidGlass26",
+  "symbol_prefix": "axs_liquidglass26",
+  "package": "com.axs.liquidglass26",
+  "bundle": "com.apple.springboard",
+  "sdk_version": "16.5",
+  "minimum_ios": "14.0",
+  "preferences": true,
+  "slider": true,
+  "github_actions": true
+}

@@ -1,0 +1,11 @@
+Package: com.axs.liquidglass26
+Name: 液态玻璃26
+Version: 5.2.0
+Architecture: iphoneos-arm
+Description: 仿 iOS 26 液态玻璃：SpringBoard 图标、Dock 与控制中心毛玻璃高光与弹性动画
+Maintainer: Axs
+Author: Axs
+Section: Axs-Tweaks
+Depends: mobilesubstrate, preferenceloader
+Icon: https://axs66.github.io/pro/icon/liquidglass26.png
+Sileodepiction: https://axs66.github.io/pro/sileodepiction/liquidglass26/js.json

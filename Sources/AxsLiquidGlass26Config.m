@@ -1,0 +1,75 @@
+#import "AxsLiquidGlass26Config.h"
+#import "AxsLiquidGlass26Preferences.h"
+
+@interface AxsLiquidGlass26Config ()
+@property (atomic, copy) NSDictionary *snapshot;
+@property (nonatomic, strong) dispatch_queue_t reloadQueue;
+@end
+
+static void axs_liquidglass26_preferencesDidChange(CFNotificationCenterRef center, void *observer,
+                                          CFStringRef name, const void *object, CFDictionaryRef info) {
+    AxsLiquidGlass26Config *config = (__bridge AxsLiquidGlass26Config *)observer;
+    dispatch_async(config.reloadQueue, ^{
+        [config axs_liquidglass26_reload];
+    });
+}
+
+@implementation AxsLiquidGlass26Config
+
++ (instancetype)axs_liquidglass26_shared {
+    static AxsLiquidGlass26Config *instance;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        instance = [[self alloc] init];
+    });
+    return instance;
+}
+
+- (instancetype)init {
+    self = [super init];
+    if (self) {
+        _reloadQueue = dispatch_queue_create("com.axs.liquidglass26.preferences", DISPATCH_QUEUE_SERIAL);
+        [self axs_liquidglass26_reload];
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
+            (__bridge const void *)self, axs_liquidglass26_preferencesDidChange,
+            (__bridge CFStringRef)AxsLiquidGlass26PreferencesChanged, NULL,
+            CFNotificationSuspensionBehaviorDeliverImmediately);
+        // Close the window between the first read and observer registration.
+        dispatch_async(_reloadQueue, ^{ [self axs_liquidglass26_reload]; });
+    }
+    return self;
+}
+
+- (void)axs_liquidglass26_reload {
+    self.snapshot = axs_liquidglass26_readPreferences();
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:AxsLiquidGlass26PreferencesChanged object:self];
+    });
+}
+
+- (id)axs_liquidglass26_valueForKey:(NSString *)key defaultValue:(id)defaultValue {
+    return self.snapshot[key] ?: defaultValue;
+}
+
+- (BOOL)axs_liquidglass26_isEnabled {
+    id value = [self axs_liquidglass26_valueForKey:@"enabled" defaultValue:@(NO)];
+    return [value isKindOfClass:[NSNumber class]] ? [value boolValue] : NO;
+}
+
+- (BOOL)axs_liquidglass26_boolForKey:(NSString *)key defaultValue:(BOOL)defaultValue {
+    id value = [self axs_liquidglass26_valueForKey:key defaultValue:@(defaultValue)];
+    return [value isKindOfClass:[NSNumber class]] ? [value boolValue] : defaultValue;
+}
+
+- (CGFloat)axs_liquidglass26_intensity {
+    id value = [self axs_liquidglass26_valueForKey:@"intensity" defaultValue:@1.0];
+    if (![value isKindOfClass:[NSNumber class]]) return 1.0;
+    return fmax(0.0, fmin(2.0, [value doubleValue]));
+}
+
+- (void)dealloc {
+    CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(),
+                                            (__bridge const void *)self);
+}
+
+@end
