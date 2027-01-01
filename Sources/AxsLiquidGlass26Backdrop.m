@@ -288,20 +288,22 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
         return;
     }
 
+    // Explicit bytesPerRow (RGBA8 = 4 bytes/px); there is no
+    // CGContextGetBytesPerRow accessor in CoreGraphics.
+    NSUInteger bytesPerRow = targetSize.width * 4;
     CGContextRef ctx = CGBitmapContextCreate(NULL,
                                              targetSize.width, targetSize.height,
-                                             8, 0, colorSpace,
+                                             8, bytesPerRow, colorSpace,
                                              kCGImageAlphaPremultipliedLast | kCGBitmapByteOrderDefault);
     CGColorSpaceRelease(colorSpace);
     if (!ctx) return;
     CGContextDrawImage(ctx, CGRectMake(0, 0, targetSize.width, targetSize.height), image);
 
-    NSUInteger bytesPerRow = (NSUInteger)CGContextGetBytesPerRow(ctx);
     NSUInteger bytesPerImage = bytesPerRow * (NSUInteger)targetSize.height;
     const UInt8 *pixels = (const UInt8 *)CGBitmapContextGetData(ctx);
     if (pixels) {
         MTLRegion region = MTLRegionMake2D(0, 0, (NSUInteger)targetSize.width, (NSUInteger)targetSize.height);
-        [texture replaceRegion:region mipmapLevel:0 withBytes:pixels bytesPerRow:bytesPerRow bytesPerImage:bytesPerImage];
+        [texture replaceRegion:region mipmapLevel:0 slice:0 withBytes:pixels bytesPerRow:bytesPerRow bytesPerImage:bytesPerImage];
     }
     CGContextRelease(ctx);
 
@@ -385,7 +387,7 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
     struct { float dir[2]; } uniforms = { { (float)direction.x, (float)direction.y } };
     [encoder setFragmentBytes:&uniforms length:sizeof(uniforms) atIndex:0];
     [encoder setFragmentTexture:source atIndex:0];
-    [encoder setFragmentSampler:sampler atIndex:0];
+    [encoder setFragmentSamplerState:sampler atIndex:0];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [encoder endEncoding];
 }

@@ -2,6 +2,8 @@
 #import <UIKit/UIKit.h>
 #import <Metal/Metal.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 FOUNDATION_EXPORT NSNotificationName const AxsLiquidGlass26BackdropUpdatedNotification;
 
 // Shared backdrop pipeline — the iOS port of the web library's
@@ -18,8 +20,6 @@ FOUNDATION_EXPORT NSNotificationName const AxsLiquidGlass26BackdropUpdatedNotifi
 // layout / scroll-end / preference changes — never per frame. Panels only
 // redraw when they schedule a render; between renders the presented drawable
 // simply stays on screen, so idle cost is zero.
-NS_ASSUME_NONNULL_BEGIN
-
 @interface AxsLiquidGlass26Backdrop : NSObject
 + (instancetype)shared;
 

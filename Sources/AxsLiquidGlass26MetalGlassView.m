@@ -93,7 +93,7 @@ static const CGFloat kAxsLG26ShadowPad = 20.0;
 
 #pragma mark - MTKViewDelegate
 
-- (void)drawInRect:(CGRect)rect {
+- (void)drawInMTKView:(MTKView *)view {
     AxsLiquidGlass26Backdrop *backdrop = [AxsLiquidGlass26Backdrop shared];
     id<MTLTexture> sharp = backdrop.sharpTexture;
     id<MTLTexture> blurTex = backdrop.blurTexture;
@@ -180,8 +180,8 @@ static const CGFloat kAxsLG26ShadowPad = 20.0;
     [encoder setFragmentBytes:&fragmentUniforms length:sizeof(fragmentUniforms) atIndex:0];
     [encoder setFragmentTexture:sharp atIndex:0];
     [encoder setFragmentTexture:blurTex atIndex:1];
-    [encoder setFragmentSampler:sampler atIndex:0];
-    [encoder setFragmentSampler:sampler atIndex:1];
+    [encoder setFragmentSamplerState:sampler atIndex:0];
+    [encoder setFragmentSamplerState:sampler atIndex:1];
     [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:6];
     [encoder endEncoding];
     [commandBuffer presentDrawable:drawable];

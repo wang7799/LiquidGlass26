@@ -282,7 +282,7 @@ id<MTLLibrary> AxsLiquidGlass26MetalLibrary(void) {
         id<MTLDevice> device = AxsLiquidGlass26MetalDevice();
         if (!device) return;
         MTLCompileOptions *options = [MTLCompileOptions new];
-        options.mathMode = MTLMathModeFast;
+        options.fastMathEnabled = YES;
         NSError *error = nil;
         library = [device newLibraryWithSource:kAxsLG26ShaderSource options:options error:&error];
         if (!library) {
