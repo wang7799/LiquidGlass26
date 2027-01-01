@@ -93,11 +93,15 @@ static const CGFloat kAxsLG26ShadowPad = 20.0;
 
 #pragma mark - MTKViewDelegate
 
+- (void)mtkView:(MTKView *)view drawableSizeWillChange:(CGSize)size {
+    // Fixed 1x rendering and a fixed backdrop scale; nothing to recompute.
+}
+
 - (void)drawInMTKView:(MTKView *)view {
     AxsLiquidGlass26Backdrop *backdrop = [AxsLiquidGlass26Backdrop shared];
     id<MTLTexture> sharp = backdrop.sharpTexture;
     id<MTLTexture> blurTex = backdrop.blurTexture;
-    CAMetalDrawable *drawable = self.currentDrawable;
+    id<CAMetalDrawable> drawable = self.currentDrawable;
     if (!drawable) return;
     if (!sharp || !blurTex) {
         if (self.window) {
