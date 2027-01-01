@@ -13,8 +13,12 @@
     if (!_specifiers) {
         NSMutableArray *items = [[self loadSpecifiersFromPlistName:@"AxsLiquidGlass26Root"
                                                            target:self] mutableCopy];
-        [items addObject:[PSSpecifier preferenceSpecifierNamed:@"关于我们" target:self
-                     set:nil get:nil detail:nil cell:PSGroupCell edit:nil]];
+        PSSpecifier *aboutGroup = [PSSpecifier preferenceSpecifierNamed:@"关于我们" target:self
+                     set:nil get:nil detail:nil cell:PSGroupCell edit:nil];
+        // Show the loaded bundle version so users can tell which build is running.
+        NSString *version = [[NSBundle bundleForClass:[self class]] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"unknown";
+        [aboutGroup setProperty:[@"v" stringByAppendingString:version] forKey:@"footerText"];
+        [items addObject:aboutGroup];
         [self axs_liquidglass26_addButton:@"Sileo 越狱源" action:@selector(axs_liquidglass26_openRepository:) to:items];
         [self axs_liquidglass26_addButton:@"TG分享频道" action:@selector(axs_liquidglass26_openTelegram:) to:items];
         [self axs_liquidglass26_addButton:@"QQ交流群组" action:@selector(axs_liquidglass26_openQQ:) to:items];
@@ -41,11 +45,8 @@
     if (key.length == 0) return;
     NSError *error = nil;
     if (!axs_liquidglass26_writePreference(key, value, &error)) {
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"设置未保存"
-            message:error.localizedDescription ?: @"请检查配置文件路径和写入权限。"
-            preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"确定" style:UIAlertActionStyleDefault handler:nil]];
-        [self presentViewController:alert animated:YES completion:nil];
+        // cfprefsd has no recoverable in-process error path; resync the UI
+        // from persisted state silently instead of showing a misleading alert.
         [self reloadSpecifiers];
     }
 }

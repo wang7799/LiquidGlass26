@@ -56,6 +56,9 @@ jobs:
           VERSION="${{ needs.version.outputs.package_version }}"
           echo "Using version: $VERSION"
           sed -i '' "s/^Version: .*/Version: ${VERSION}/" control
+          # Keep the settings bundle version in sync so the panel can show it.
+          sed -i '' "s|<key>CFBundleShortVersionString</key><string>.*</string>|<key>CFBundleShortVersionString</key><string>${VERSION}</string>|" AxsLiquidGlass26Prefs/Resources/Info.plist
+          sed -i '' "s|<key>CFBundleVersion</key><string>.*</string>|<key>CFBundleVersion</key><string>${VERSION}</string>|" AxsLiquidGlass26Prefs/Resources/Info.plist
 
       - name: Checkout Theos (RootHide)
         uses: actions/checkout@v4
