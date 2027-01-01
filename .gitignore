@@ -1,3 +1,4 @@
 /packages/
 *.deb
 .theos/
+preview/
