@@ -19,6 +19,7 @@
         NSString *version = [[NSBundle bundleForClass:[self class]] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"unknown";
         [aboutGroup setProperty:[@"v" stringByAppendingString:version] forKey:@"footerText"];
         [items addObject:aboutGroup];
+        [self axs_liquidglass26_addButton:@"恢复默认外观" action:@selector(axs_liquidglass26_resetAppearance:) to:items];
         [self axs_liquidglass26_addButton:@"Sileo 越狱源" action:@selector(axs_liquidglass26_openRepository:) to:items];
         [self axs_liquidglass26_addButton:@"TG分享频道" action:@selector(axs_liquidglass26_openTelegram:) to:items];
         [self axs_liquidglass26_addButton:@"QQ交流群组" action:@selector(axs_liquidglass26_openQQ:) to:items];
@@ -64,6 +65,21 @@
             [self presentViewController:alert animated:YES completion:nil];
         }
     }];
+}
+
+// One-tap reset of the four appearance sliders back to defaults; the tweak
+// picks this up live via the preferences-changed notification.
+- (void)axs_liquidglass26_resetAppearance:(id)sender {
+    NSError *error = nil;
+    [axs_liquidglass26_writePreference(@"intensity", @(1.0), &error)];
+    [axs_liquidglass26_writePreference(@"tintStrength", @(1.0), &error)];
+    [axs_liquidglass26_writePreference(@"specularStrength", @(1.0), &error)];
+    [axs_liquidglass26_writePreference(@"iconTranslucency", @(0.6), &error)];
+    [self reloadSpecifiers];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"已恢复默认外观"
+        message:nil preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)axs_liquidglass26_openRepository:(id)sender {

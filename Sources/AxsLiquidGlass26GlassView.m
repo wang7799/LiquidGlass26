@@ -8,8 +8,12 @@
 // repeated layoutSubviews calls (icon paging, jiggle, dock shifts) do no
 // layer work at all unless something actually changed.
 @property (nonatomic, assign) CGFloat lastIntensity;
+@property (nonatomic, assign) CGFloat lastTint;
+@property (nonatomic, assign) CGFloat lastSpecular;
 @property (nonatomic, assign) CGFloat lastCornerRadius;
 @property (nonatomic, assign) CGFloat appliedIntensity;
+@property (nonatomic, assign) CGFloat appliedTint;
+@property (nonatomic, assign) CGFloat appliedSpecular;
 @property (nonatomic, assign) CGFloat appliedRadius;
 @property (nonatomic, assign) CGRect appliedBounds;
 @end
@@ -42,14 +46,23 @@
         [self.layer addSublayer:_rimLayer];
 
         _lastIntensity = 1.0;
+        _lastTint = 1.0;
+        _lastSpecular = 1.0;
         _appliedIntensity = -1.0; // force the first refresh
+        _appliedTint = -1.0;
+        _appliedSpecular = -1.0;
         _appliedRadius = -1.0;
     }
     return self;
 }
 
-- (void)axs_liquidglass26_updateWithIntensity:(CGFloat)intensity cornerRadius:(CGFloat)cornerRadius {
+- (void)axs_liquidglass26_updateWithIntensity:(CGFloat)intensity
+                                         tint:(CGFloat)tintStrength
+                                     specular:(CGFloat)specularStrength
+                                 cornerRadius:(CGFloat)cornerRadius {
     _lastIntensity = fmax(0.0, fmin(2.0, intensity));
+    _lastTint = fmax(0.0, fmin(2.0, tintStrength));
+    _lastSpecular = fmax(0.0, fmin(2.0, specularStrength));
     _lastCornerRadius = fmax(0.0, cornerRadius);
     [self axs_liquidglass26_refresh];
 }
@@ -73,7 +86,9 @@
 
     BOOL geometryChanged = !CGRectEqualToRect(bounds, _appliedBounds)
                         || fabs(radius - _appliedRadius) > 0.25;
-    BOOL styleChanged = fabs(intensity - _appliedIntensity) > 0.001;
+    BOOL styleChanged = fabs(intensity - _appliedIntensity) > 0.001
+                     || fabs(_lastTint - _appliedTint) > 0.001
+                     || fabs(_lastSpecular - _appliedSpecular) > 0.001;
     if (!geometryChanged && !styleChanged) return;
 
     self.layer.cornerRadius = radius;
@@ -86,8 +101,8 @@
     CGFloat t = MIN(intensity, 2.0);
 
     // Neutral glass tint: milky white, slightly cooler and weaker at the
-    // bottom. Alpha stays low so host content remains readable.
-    CGFloat tintAlpha = 0.10 + 0.08 * t; // 0.10 .. 0.26
+    // bottom. Alpha stays readable-over-content at default settings.
+    CGFloat tintAlpha = fmin(0.50, (0.10 + 0.08 * t) * _lastTint);
     _tintLayer.colors = @[
         (id)[[UIColor colorWithWhite:1.0 alpha:tintAlpha] CGColor],
         (id)[[UIColor colorWithRed:0.92 green:0.95 blue:1.0 alpha:tintAlpha * 0.55] CGColor],
@@ -97,7 +112,7 @@
 
     // Specular: bright top rim fading out by half height — the iOS 26
     // "light catching the glass edge" cue.
-    CGFloat specAlpha = 0.28 + 0.16 * t; // 0.28 .. 0.60
+    CGFloat specAlpha = fmin(0.85, (0.28 + 0.16 * t) * _lastSpecular);
     _specularLayer.colors = @[
         (id)[[UIColor colorWithWhite:1.0 alpha:specAlpha] CGColor],
         (id)[[UIColor colorWithWhite:1.0 alpha:specAlpha * 0.35] CGColor],
@@ -116,6 +131,8 @@
         _appliedRadius = radius;
     }
     _appliedIntensity = intensity;
+    _appliedTint = _lastTint;
+    _appliedSpecular = _lastSpecular;
 }
 
 @end

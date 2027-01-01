@@ -7,6 +7,10 @@
 - (BOOL)axs_liquidglass26_isEnabled;
 - (BOOL)axs_liquidglass26_boolForKey:(NSString *)key defaultValue:(BOOL)defaultValue;
 - (CGFloat)axs_liquidglass26_intensity;
+// Appearance refinements (all change-detected downstream; safe to read per layout).
+- (CGFloat)axs_liquidglass26_tintStrength;     // 0..2, sheet tint multiplier
+- (CGFloat)axs_liquidglass26_specularStrength; // 0..2, top highlight multiplier
+- (CGFloat)axs_liquidglass26_iconTranslucency; // 0..1, wallpaper-through-icon alpha
 - (id)axs_liquidglass26_valueForKey:(NSString *)key defaultValue:(id)defaultValue;
 - (void)axs_liquidglass26_reload;
 @end

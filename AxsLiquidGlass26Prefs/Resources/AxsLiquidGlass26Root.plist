@@ -7,7 +7,7 @@
     <array>
         <dict>
             <key>cell</key><string>PSGroupCell</string>
-            <key>label</key><string>基本设置</string>
+            <key>label</key><string>基础设置</string>
         </dict>
         <dict>
             <key>cell</key><string>PSSwitchCell</string>
@@ -15,27 +15,45 @@
             <key>key</key><string>enabled</string>
             <key>defaults</key><string>com.axs.liquidglass26</string>
             <key>default</key><false/>
+            <key>footerText</key><string>所有改动即时生效，无需注销或重启。</string>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSGroupCell</string>
+            <key>label</key><string>应用范围</string>
         </dict>
         <dict>
             <key>cell</key><string>PSSwitchCell</string>
-            <key>label</key><string>图标液态玻璃</string>
+            <key>label</key><string>主屏图标</string>
             <key>key</key><string>iconGlass</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><true/>
+            <key>footerText</key><string>图标叠加玻璃高光，并让图标半透明透出壁纸。</string>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSSwitchCell</string>
+            <key>label</key><string>程序库文件夹</string>
+            <key>key</key><string>folderGlass</string>
             <key>defaults</key><string>com.axs.liquidglass26</string>
             <key>default</key><true/>
         </dict>
         <dict>
             <key>cell</key><string>PSSwitchCell</string>
-            <key>label</key><string>Dock 液态玻璃</string>
+            <key>label</key><string>Dock 栏</string>
             <key>key</key><string>dockGlass</string>
             <key>defaults</key><string>com.axs.liquidglass26</string>
             <key>default</key><true/>
         </dict>
         <dict>
             <key>cell</key><string>PSSwitchCell</string>
-            <key>label</key><string>控制中心液态玻璃</string>
+            <key>label</key><string>控制中心</string>
             <key>key</key><string>controlCenterGlass</string>
             <key>defaults</key><string>com.axs.liquidglass26</string>
             <key>default</key><false/>
+            <key>footerText</key><string>iOS 17+ 控制中心为独立进程，需与本插件同时安装。</string>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSGroupCell</string>
+            <key>label</key><string>外观与强度</string>
         </dict>
         <dict>
             <key>cell</key><string>PSTitleValueCell</string>
@@ -46,6 +64,40 @@
             <key>default</key><real>1.0</real>
             <key>min</key><real>0.0</real>
             <key>max</key><real>2.0</real>
+            <key>footerText</key><string>总开关：0 关闭全部玻璃，1 为默认，2 为最强。</string>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSTitleValueCell</string>
+            <key>cellClass</key><string>AxsLiquidGlass26SliderCell</string>
+            <key>label</key><string>玻璃底色浓度</string>
+            <key>key</key><string>tintStrength</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><real>1.0</real>
+            <key>min</key><real>0.0</real>
+            <key>max</key><real>2.0</real>
+            <key>footerText</key><string>玻璃乳白底色的浓淡，越高越像磨砂玻璃。</string>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSTitleValueCell</string>
+            <key>cellClass</key><string>AxsLiquidGlass26SliderCell</string>
+            <key>label</key><string>顶部高光</string>
+            <key>key</key><string>specularStrength</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><real>1.0</real>
+            <key>min</key><real>0.0</real>
+            <key>max</key><real>2.0</real>
+            <key>footerText</key><string>玻璃上缘的反光高光强度。</string>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSTitleValueCell</string>
+            <key>cellClass</key><string>AxsLiquidGlass26SliderCell</string>
+            <key>label</key><string>图标透明度</string>
+            <key>key</key><string>iconTranslucency</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><real>0.6</real>
+            <key>min</key><real>0.0</real>
+            <key>max</key><real>1.0</real>
+            <key>footerText</key><string>图标本体透出壁纸的程度，是玻璃质感的核心。</string>
         </dict>
     </array>
 </dict>

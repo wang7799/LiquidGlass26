@@ -51,6 +51,25 @@ static void axs_liquidglass26_preferencesDidChange(CFNotificationCenterRef cente
     return self.snapshot[key] ?: defaultValue;
 }
 
+- (CGFloat)axs_liquidglass26_doubleForKey:(NSString *)key defaultValue:(CGFloat)defaultValue
+                                      low:(CGFloat)low high:(CGFloat)high {
+    id value = self.snapshot[key];
+    if (![value isKindOfClass:[NSNumber class]]) return defaultValue;
+    return fmax(low, fmin(high, [value doubleValue]));
+}
+
+- (CGFloat)axs_liquidglass26_tintStrength {
+    return [self axs_liquidglass26_doubleForKey:@"tintStrength" defaultValue:1.0 low:0.0 high:2.0];
+}
+
+- (CGFloat)axs_liquidglass26_specularStrength {
+    return [self axs_liquidglass26_doubleForKey:@"specularStrength" defaultValue:1.0 low:0.0 high:2.0];
+}
+
+- (CGFloat)axs_liquidglass26_iconTranslucency {
+    return [self axs_liquidglass26_doubleForKey:@"iconTranslucency" defaultValue:0.6 low:0.0 high:1.0];
+}
+
 - (BOOL)axs_liquidglass26_isEnabled {
     id value = [self axs_liquidglass26_valueForKey:@"enabled" defaultValue:@(NO)];
     return [value isKindOfClass:[NSNumber class]] ? [value boolValue] : NO;

@@ -9,5 +9,8 @@
 // the host content instead of behind opaque icon art.
 // Non-interactive: userInteractionEnabled = NO, never takes touch.
 @interface AxsLiquidGlass26GlassView : UIView
-- (void)axs_liquidglass26_updateWithIntensity:(CGFloat)intensity cornerRadius:(CGFloat)cornerRadius;
+- (void)axs_liquidglass26_updateWithIntensity:(CGFloat)intensity
+                                         tint:(CGFloat)tintStrength
+                                     specular:(CGFloat)specularStrength
+                                 cornerRadius:(CGFloat)cornerRadius;
 @end
