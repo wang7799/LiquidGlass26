@@ -18,8 +18,8 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
 @property (nonatomic, strong, nullable) id<MTLTexture> blurTexture;
 @property (nonatomic, strong, nullable) id<MTLSamplerState> clampSampler;
 @property (nonatomic, strong, nullable) id<MTLBuffer> quadBuffer;
-@property (nonatomic, strong) NSMutableDictionary<NSNumber *, MTLRenderPipelineState *> *panelPipelines;
-@property (nonatomic, strong, nullable) MTLRenderPipelineState *blurPipeline;
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, id<MTLRenderPipelineState>> *panelPipelines;
+@property (nonatomic, strong, nullable) id<MTLRenderPipelineState> blurPipeline;
 @property (nonatomic, assign) NSTimeInterval lastCaptureTime;
 @property (nonatomic, assign) BOOL captureScheduled;
 @end
@@ -107,10 +107,10 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
     return _quadBuffer;
 }
 
-- (nullable MTLRenderPipelineState *)panelPipelineStateWithFormat:(MTLPixelFormat)format {
+- (nullable id<MTLRenderPipelineState>)panelPipelineStateWithFormat:(MTLPixelFormat)format {
     NSNumber *key = @(format);
     @synchronized (self.panelPipelines) {
-        MTLRenderPipelineState *cached = self.panelPipelines[key];
+        id<MTLRenderPipelineState> cached = self.panelPipelines[key];
         if (cached) return cached;
     }
     if (!self.device) return nil;
@@ -129,7 +129,7 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
     desc.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorOne;
     desc.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
     NSError *error = nil;
-    MTLRenderPipelineState *state = [self.device newRenderPipelineStateWithDescriptor:desc error:&error];
+    id<MTLRenderPipelineState> state = [self.device newRenderPipelineStateWithDescriptor:desc error:&error];
     if (!state) {
         NSLog(@"[AxsLiquidGlass26] panel pipeline failed: %@", error.localizedDescription);
         return nil;
@@ -140,7 +140,7 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
     return state;
 }
 
-- (nullable MTLRenderPipelineState *)blurPipelineStateWithFormat:(MTLPixelFormat)format {
+- (nullable id<MTLRenderPipelineState>)blurPipelineStateWithFormat:(MTLPixelFormat)format {
     if (_blurPipeline) return _blurPipeline;
     if (!self.device) return nil;
     id<MTLLibrary> library = AxsLiquidGlass26MetalLibrary();
@@ -153,7 +153,7 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
     desc.fragmentFunction = fragmentFn;
     desc.colorAttachments[0].pixelFormat = format;
     NSError *error = nil;
-    MTLRenderPipelineState *state = [self.device newRenderPipelineStateWithDescriptor:desc error:&error];
+    id<MTLRenderPipelineState> state = [self.device newRenderPipelineStateWithDescriptor:desc error:&error];
     if (!state) {
         NSLog(@"[AxsLiquidGlass26] blur pipeline failed: %@", error.localizedDescription);
         return nil;
@@ -230,11 +230,14 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
     UIImage *snapshot = nil;
     // Composite back-to-front: wallpaper window (lowest level) first.
     NSMutableArray<UIWindow *> *orderedWindows = [NSMutableArray array];
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     for (UIWindow *window in UIApplication.sharedApplication.windows) {
         if (window.hidden || CGSizeEqualToSize(window.bounds.size, CGSizeZero)) continue;
         if (window.alpha < 0.01) continue;
         [orderedWindows addObject:window];
     }
+#pragma clang diagnostic pop
     [orderedWindows sortUsingComparator:^NSComparisonResult(UIWindow *a, UIWindow *b) {
         CGFloat la = a.windowLevel, lb = b.windowLevel;
         return (la < lb) ? NSOrderedAscending : ((la > lb) ? NSOrderedDescending : NSOrderedSame);
@@ -314,7 +317,7 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
         self.blurTexture = source;
         return;
     }
-    MTLRenderPipelineState *pipeline = [self blurPipelineStateWithFormat:source.pixelFormat];
+    id<MTLRenderPipelineState> pipeline = [self blurPipelineStateWithFormat:source.pixelFormat];
     if (!pipeline) {
         self.blurTexture = source;
         return;
@@ -368,7 +371,7 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
 - (void)encodeBlurPass:(id<MTLTexture>)source
                 target:(id<MTLTexture>)target
              direction:(CGPoint)direction
-              pipeline:(MTLRenderPipelineState *)pipeline
+              pipeline:(id<MTLRenderPipelineState>)pipeline
                sampler:(id<MTLSamplerState>)sampler
         commandBuffer:(id<MTLCommandBuffer>)commandBuffer {
     MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];

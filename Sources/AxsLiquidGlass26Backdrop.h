@@ -18,6 +18,8 @@ FOUNDATION_EXPORT NSNotificationName const AxsLiquidGlass26BackdropUpdatedNotifi
 // layout / scroll-end / preference changes — never per frame. Panels only
 // redraw when they schedule a render; between renders the presented drawable
 // simply stays on screen, so idle cost is zero.
+NS_ASSUME_NONNULL_BEGIN
+
 @interface AxsLiquidGlass26Backdrop : NSObject
 + (instancetype)shared;
 
@@ -45,5 +47,7 @@ FOUNDATION_EXPORT NSNotificationName const AxsLiquidGlass26BackdropUpdatedNotifi
 // Shared GPU resources for panel rendering (lazy; nil when unavailable).
 @property (nonatomic, readonly, nullable) id<MTLSamplerState> clampSampler;
 @property (nonatomic, readonly, nullable) id<MTLBuffer> quadBuffer;
-- (nullable MTLRenderPipelineState *)panelPipelineStateWithFormat:(MTLPixelFormat)format;
+- (nullable id<MTLRenderPipelineState>)panelPipelineStateWithFormat:(MTLPixelFormat)format;
 @end
+
+NS_ASSUME_NONNULL_END

@@ -105,7 +105,7 @@ static const CGFloat kAxsLG26ShadowPad = 20.0;
         }
         return;
     }
-    MTLRenderPipelineState *pipeline = [backdrop panelPipelineStateWithFormat:drawable.texture.pixelFormat];
+    id<MTLRenderPipelineState> pipeline = [backdrop panelPipelineStateWithFormat:drawable.texture.pixelFormat];
     id<MTLBuffer> quad = backdrop.quadBuffer;
     id<MTLSamplerState> sampler = backdrop.clampSampler;
     if (!pipeline || !quad || !sampler) return;
