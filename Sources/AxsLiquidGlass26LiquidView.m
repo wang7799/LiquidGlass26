@@ -37,7 +37,7 @@ static NSHashTable<UIView *> *axs_liquidglass26_hosts(void) {
 // compiles lazily and caches itself, so this is just a nil check afterwards.
 static BOOL axs_liquidglass26_metalAvailable(void) {
     if (!AxsLiquidGlass26MetalLibrary()) return NO;
-    if (![AxsLiquidGlass26MetalDevice()]) return NO;
+    if (!AxsLiquidGlass26MetalDevice()) return NO;
     return YES;
 }
 
