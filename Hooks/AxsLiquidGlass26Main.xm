@@ -95,6 +95,6 @@ static inline AxsLiquidGlass26Config *axs_liquidglass26_config(void) {
 
 %ctor {
     @autoreleasepool {
-        [axs_liquidglass26_config() reload];
+        [axs_liquidglass26_config() axs_liquidglass26_reload];
     }
 }
