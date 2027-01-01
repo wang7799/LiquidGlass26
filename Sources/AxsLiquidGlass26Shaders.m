@@ -15,11 +15,13 @@ NSString *const AxsLiquidGlass26PanelFragmentFn = @"axs_lg26_panel_fragment";
 NSString *const AxsLiquidGlass26BlurVertexFn = @"axs_lg26_blit_vertex";
 NSString *const AxsLiquidGlass26BlurFragmentFn = @"axs_lg26_blur_fragment";
 
-static NSString *const kAxsLG26ShaderSource =
+// Plain C string literal: adjacent-literal concatenation is unambiguous, and
+// the bytes are converted to an NSString exactly once, lazily.
+static const char kAxsLG26ShaderSourceC[] =
 "#include <metal_stdlib>\n"
 "using namespace metal;\n"
 "\n"
-"// ── Glass panel ──────────────────────────────────────────────\n"
+"// -- Glass panel ------------------------------------------------\n"
 "struct LG26PanelVertexIn {\n"
 "    float2 aPos [[attribute(0)]];\n"
 "};\n"
@@ -92,7 +94,7 @@ static NSString *const kAxsLG26ShaderSource =
 "    float2 localPx = in.localPx;\n"
 "    float sdf = lg26_rrSDF(localPx, halfSize, r);\n"
 "\n"
-"    // ── Shadow (outside panel, offset by shadowOffY) ──\n"
+"    // -- Shadow (outside panel, offset by shadowOffY) --\n"
 "    if (sdf > 0.0) {\n"
 "        float sdfShadow = lg26_rrSDF(localPx - float2(0.0, u.shadowOffY), halfSize, r);\n"
 "        float d = max(sdfShadow - 1.0, 0.0);\n"
@@ -231,7 +233,7 @@ static NSString *const kAxsLG26ShaderSource =
 "    return float4(fin * coverage, coverage);\n"
 "}\n"
 "\n"
-"// ── Blur pass (fullscreen triangle + 9-tap Gaussian, one axis) ──\n"
+"// -- Blur pass (fullscreen triangle + 9-tap Gaussian, one axis) --\n"
 "struct LG26BlitOut {\n"
 "    float4 position [[position]];\n"
 "    float2 uv;\n"
@@ -266,6 +268,15 @@ static NSString *const kAxsLG26ShaderSource =
 "    return s;\n"
 "}\n";
 
+static NSString *AxsLG26ShaderSourceString(void) {
+    static NSString *source;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        source = [NSString stringWithUTF8String:kAxsLG26ShaderSourceC];
+    });
+    return source;
+}
+
 id<MTLDevice> AxsLiquidGlass26MetalDevice(void) {
     static id<MTLDevice> device;
     static dispatch_once_t once;
@@ -284,7 +295,7 @@ id<MTLLibrary> AxsLiquidGlass26MetalLibrary(void) {
         MTLCompileOptions *options = [MTLCompileOptions new];
         options.fastMathEnabled = YES;
         NSError *error = nil;
-        library = [device newLibraryWithSource:kAxsLG26ShaderSource options:options error:&error];
+        library = [device newLibraryWithSource:AxsLG26ShaderSourceString() options:options error:&error];
         if (!library) {
             NSLog(@"[AxsLiquidGlass26] MSL compile failed: %@", error.localizedDescription);
         }
