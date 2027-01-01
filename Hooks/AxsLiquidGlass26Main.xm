@@ -32,6 +32,14 @@ static inline BOOL axs_liquidglass26_flag(NSString *key, BOOL fallback) {
         [self axs_liquidglass26_removeLiquidGlass];
         return;
     }
+    // Dock icons: the dock bar carries its own bar-level sheet (SBIconGridView
+    // hook below). A per-icon sheet there is cell-sized — it includes the
+    // inter-icon spacing — so on the dark dock bar it showed up as overlapping
+    // translucent blobs (seen in user screenshot). Skip per-icon sheets there.
+    if ([self axs_liquidglass26_isInsideDockView]) {
+        [self axs_liquidglass26_removeLiquidGlass];
+        return;
+    }
     CGFloat radius = fmin(28.0, MIN(self.bounds.size.width, self.bounds.size.height) * 0.28);
     [self axs_liquidglass26_installLiquidGlassWithCornerRadius:radius
                                                     intensity:axs_liquidglass26_intensity()];

@@ -9,4 +9,8 @@
 - (void)axs_liquidglass26_installLiquidGlassWithCornerRadius:(CGFloat)cornerRadius
                                                   intensity:(CGFloat)intensity;
 - (void)axs_liquidglass26_removeLiquidGlass;
+// YES when a superview (up to 8 levels) has "Dock" in its class name. The
+// dock bar carries its own bar-level sheet; a per-icon sheet there would be
+// cell-sized (includes inter-icon spacing) and overlap neighbours as blobs.
+- (BOOL)axs_liquidglass26_isInsideDockView;
 @end
