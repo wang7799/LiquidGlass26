@@ -71,10 +71,13 @@
 // picks this up live via the preferences-changed notification.
 - (void)axs_liquidglass26_resetAppearance:(id)sender {
     NSError *error = nil;
-    [axs_liquidglass26_writePreference(@"intensity", @(1.0), &error)];
-    [axs_liquidglass26_writePreference(@"tintStrength", @(1.0), &error)];
-    [axs_liquidglass26_writePreference(@"specularStrength", @(1.0), &error)];
-    [axs_liquidglass26_writePreference(@"iconTranslucency", @(0.6), &error)];
+    // Plain C call expressions, NOT [func(...)] statement forms: clang's
+    // ObjC parser misreads a bracketed C function call as a message send
+    // ("expected identifier" at the closing bracket) in statement position.
+    (void)axs_liquidglass26_writePreference(@"intensity", @(1.0), &error);
+    (void)axs_liquidglass26_writePreference(@"tintStrength", @(1.0), &error);
+    (void)axs_liquidglass26_writePreference(@"specularStrength", @(1.0), &error);
+    (void)axs_liquidglass26_writePreference(@"iconTranslucency", @(0.6), &error);
     [self reloadSpecifiers];
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"已恢复默认外观"
         message:nil preferredStyle:UIAlertControllerStyleAlert];
