@@ -11,6 +11,10 @@
 - (CGFloat)axs_liquidglass26_tintStrength;     // 0..2, sheet tint multiplier
 - (CGFloat)axs_liquidglass26_specularStrength; // 0..2, top highlight multiplier
 - (CGFloat)axs_liquidglass26_iconTranslucency; // 0..1, wallpaper-through-icon alpha
+// Metal liquid-glass parameters (ignored by the CALayer fallback).
+- (CGFloat)axs_liquidglass26_refractionStrength; // 0..2, SDF refraction amount
+- (CGFloat)axs_liquidglass26_blurAmount;         // 0..1, backdrop blur amount
+- (BOOL)axs_liquidglass26_glassOnTop;            // NO = glass behind content (iOS 26 style)
 - (id)axs_liquidglass26_valueForKey:(NSString *)key defaultValue:(id)defaultValue;
 - (void)axs_liquidglass26_reload;
 @end

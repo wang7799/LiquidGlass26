@@ -2,6 +2,7 @@
 #import "AxsLiquidGlass26Config.h"
 #import "AxsLiquidGlass26Private.h"
 #import "AxsLiquidGlass26LiquidView.h"
+#import "AxsLiquidGlass26Shaders.h"
 
 static inline AxsLiquidGlass26Config *axs_liquidglass26_config(void) {
     return [AxsLiquidGlass26Config axs_liquidglass26_shared];
@@ -96,5 +97,13 @@ static inline AxsLiquidGlass26Config *axs_liquidglass26_config(void) {
 %ctor {
     @autoreleasepool {
         [axs_liquidglass26_config() axs_liquidglass26_reload];
+        // Pre-compile the MSL library off the main thread so the first glass
+        // panel install does not pay the compile cost (fallback stays active
+        // until it is ready).
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            @autoreleasepool {
+                (void)AxsLiquidGlass26MetalLibrary();
+            }
+        });
     }
 }

@@ -99,6 +99,41 @@
             <key>max</key><real>1.0</real>
             <key>footerText</key><string>图标本体透出壁纸的程度，是玻璃质感的核心。</string>
         </dict>
+        <dict>
+            <key>cell</key><string>PSGroupCell</string>
+            <key>label</key><string>液态玻璃（Metal）</string>
+            <key>footerText</key><string>以下为真实液态折射参数，仅 Metal 面板生效；设备不支持 Metal 时自动回退到经典玻璃。</string>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSTitleValueCell</string>
+            <key>cellClass</key><string>AxsLiquidGlass26SliderCell</string>
+            <key>label</key><string>折射强度</string>
+            <key>key</key><string>refractionStrength</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><real>1.0</real>
+            <key>min</key><real>0.0</real>
+            <key>max</key><real>2.0</real>
+            <key>footerText</key><string>光线穿过玻璃边缘的弯折程度，液态感的核心。越高边缘扭曲越明显。</string>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSTitleValueCell</string>
+            <key>cellClass</key><string>AxsLiquidGlass26SliderCell</string>
+            <key>label</key><string>背景模糊</string>
+            <key>key</key><string>blurAmount</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><real>0.6</real>
+            <key>min</key><real>0.0</real>
+            <key>max</key><real>1.0</real>
+            <key>footerText</key><string>玻璃后面背景的模糊程度。0 为完全清晰，1 为深度磨砂。</string>
+        </dict>
+        <dict>
+            <key>cell</key><string>PSSwitchCell</string>
+            <key>label</key><string>玻璃覆盖在内容之上</string>
+            <key>key</key><string>glassOnTop</string>
+            <key>defaults</key><string>com.axs.liquidglass26</string>
+            <key>default</key><false/>
+            <key>footerText</key><string>默认关闭：玻璃位于图标/Dock 内容下方（iOS 26 原生层级）。打开后玻璃会覆盖在内容上方。</string>
+        </dict>
     </array>
 </dict>
 </plist>

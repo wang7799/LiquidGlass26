@@ -78,6 +78,9 @@
     (void)axs_liquidglass26_writePreference(@"tintStrength", @(1.0), &error);
     (void)axs_liquidglass26_writePreference(@"specularStrength", @(1.0), &error);
     (void)axs_liquidglass26_writePreference(@"iconTranslucency", @(0.6), &error);
+    (void)axs_liquidglass26_writePreference(@"refractionStrength", @(1.0), &error);
+    (void)axs_liquidglass26_writePreference(@"blurAmount", @(0.6), &error);
+    (void)axs_liquidglass26_writePreference(@"glassOnTop", @(NO), &error);
     [self reloadSpecifiers];
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"已恢复默认外观"
         message:nil preferredStyle:UIAlertControllerStyleAlert];

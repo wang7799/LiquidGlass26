@@ -70,6 +70,18 @@ static void axs_liquidglass26_preferencesDidChange(CFNotificationCenterRef cente
     return [self axs_liquidglass26_doubleForKey:@"iconTranslucency" defaultValue:0.6 low:0.0 high:1.0];
 }
 
+- (CGFloat)axs_liquidglass26_refractionStrength {
+    return [self axs_liquidglass26_doubleForKey:@"refractionStrength" defaultValue:1.0 low:0.0 high:2.0];
+}
+
+- (CGFloat)axs_liquidglass26_blurAmount {
+    return [self axs_liquidglass26_doubleForKey:@"blurAmount" defaultValue:0.6 low:0.0 high:1.0];
+}
+
+- (BOOL)axs_liquidglass26_glassOnTop {
+    return [self axs_liquidglass26_boolForKey:@"glassOnTop" defaultValue:NO];
+}
+
 - (BOOL)axs_liquidglass26_isEnabled {
     id value = [self axs_liquidglass26_valueForKey:@"enabled" defaultValue:@(NO)];
     return [value isKindOfClass:[NSNumber class]] ? [value boolValue] : NO;

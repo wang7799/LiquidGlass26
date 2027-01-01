@@ -1,10 +1,15 @@
 #import "AxsLiquidGlass26LiquidView.h"
 #import "AxsLiquidGlass26Config.h"
 #import "AxsLiquidGlass26Preferences.h"
+#import "AxsLiquidGlass26GlassView.h"
+#import "AxsLiquidGlass26MetalGlassView.h"
+#import "AxsLiquidGlass26Backdrop.h"
+#import "AxsLiquidGlass26Shaders.h"
 #import <objc/runtime.h>
 
 static const char *kAxsLiquidGlass26OverlayKey = "axs_liquidglass26_liquidOverlay";
 static const char *kAxsLiquidGlass26IconAlphaKey = "axs_liquidglass26_iconAlpha";
+static const char *kAxsLiquidGlass26HostBackgroundKey = "axs_liquidglass26_hostBackground";
 
 // Weak registry of every host view that currently carries (or carried) an
 // overlay. Preference changes only post a notification; nothing else tells
@@ -28,45 +33,111 @@ static NSHashTable<UIView *> *axs_liquidglass26_hosts(void) {
     return table;
 }
 
+// Metal pipeline availability is checked once per install call; the library
+// compiles lazily and caches itself, so this is just a nil check afterwards.
+static BOOL axs_liquidglass26_metalAvailable(void) {
+    if (!AxsLiquidGlass26MetalLibrary()) return NO;
+    if (![AxsLiquidGlass26MetalDevice()]) return NO;
+    return YES;
+}
+
 @implementation UIView (AxsLiquidGlass26Liquid)
 
-- (AxsLiquidGlass26GlassView *)axs_liquidglass26_liquidOverlay {
+- (UIView *)axs_liquidglass26_liquidOverlay {
     return objc_getAssociatedObject(self, kAxsLiquidGlass26OverlayKey);
 }
 
 - (void)axs_liquidglass26_installLiquidGlassWithCornerRadius:(CGFloat)cornerRadius
-                                                  intensity:(CGFloat)intensity
-                                                       tint:(CGFloat)tintStrength
-                                                   specular:(CGFloat)specularStrength {
+                                                   intensity:(CGFloat)intensity
+                                                        tint:(CGFloat)tintStrength
+                                                    specular:(CGFloat)specularStrength {
     if (intensity <= 0.01 || self.bounds.size.width < 8.0 || self.bounds.size.height < 8.0) {
         [self axs_liquidglass26_removeLiquidGlass];
         return;
     }
-    AxsLiquidGlass26GlassView *overlay = [self axs_liquidglass26_liquidOverlay];
+    AxsLiquidGlass26Config *config = [AxsLiquidGlass26Config axs_liquidglass26_shared];
+    BOOL metal = axs_liquidglass26_metalAvailable();
+    UIView *overlay = [self axs_liquidglass26_liquidOverlay];
+    BOOL haveMetalOverlay = [overlay isKindOfClass:[AxsLiquidGlass26MetalGlassView class]];
+
+    // Swap overlay type when the availability changes (e.g. Metal library
+    // finished compiling, or failed and we downgrade to the CALayer sheet).
+    if (overlay && ((metal && !haveMetalOverlay) || (!metal && haveMetalOverlay))) {
+        if ([overlay isKindOfClass:[AxsLiquidGlass26MetalGlassView class]]) {
+            [[AxsLiquidGlass26Backdrop shared] unregisterPanel:overlay];
+        }
+        [overlay removeFromSuperview];
+        objc_setAssociatedObject(self, kAxsLiquidGlass26OverlayKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        overlay = nil;
+    }
     if (!overlay) {
-        overlay = [[AxsLiquidGlass26GlassView alloc] init];
-        overlay.frame = self.bounds;
+        if (metal) {
+            overlay = [[AxsLiquidGlass26MetalGlassView alloc] initWithFrame:self.bounds];
+        } else {
+            overlay = [[AxsLiquidGlass26GlassView alloc] init];
+        }
         objc_setAssociatedObject(self, kAxsLiquidGlass26OverlayKey, overlay, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [axs_liquidglass26_hosts() addObject:self];
-        // ON TOP of the host's content, not behind it. The old build inserted
-        // the sheet at index 0; opaque icon art then covered it completely —
-        // that is why "no liquid effect appeared". As the topmost, non-interactive
-        // subview the sheet tints icons / dock / folders / CC modules like glass.
-        [self addSubview:overlay];
     }
-    overlay.frame = self.bounds;
-    // Idempotent + change-detected inside: safe to call from every
-    // layoutSubviews. No spring animations here — animating on every bounds
-    // change spawned a storm of concurrent animations (the stutter source).
-    [overlay axs_liquidglass26_updateWithIntensity:intensity
-                                              tint:tintStrength
-                                          specular:specularStrength
-                                      cornerRadius:cornerRadius];
+
+    BOOL glassOnTop = [config axs_liquidglass26_glassOnTop];
+    if ([overlay isKindOfClass:[AxsLiquidGlass26MetalGlassView class]]) {
+        AxsLiquidGlass26MetalGlassView *glassView = (AxsLiquidGlass26MetalGlassView *)overlay;
+        glassView.axs_lg26_cornerRadius = cornerRadius;
+        glassView.axs_lg26_glassSize = self.bounds.size;
+        // Frame is inflated by the shadow pad so the drop shadow has room.
+        overlay.frame = CGRectInset(self.bounds, -20.0, -20.0);
+        [[AxsLiquidGlass26Backdrop shared] registerPanel:overlay];
+    } else {
+        AxsLiquidGlass26GlassView *sheet = (AxsLiquidGlass26GlassView *)overlay;
+        // Idempotent + change-detected inside: safe to call from every
+        // layoutSubviews. No spring animations here — animating on every
+        // bounds change spawned a storm of concurrent animations (the
+        // stutter source).
+        [sheet axs_liquidglass26_updateWithIntensity:intensity
+                                                tint:tintStrength
+                                            specular:specularStrength
+                                        cornerRadius:cornerRadius];
+        overlay.frame = self.bounds;
+    }
+
+    // Z-order + host background management.
+    if (glassOnTop) {
+        // Overlay mode: glass on top of content; host background untouched.
+        UIColor *saved = objc_getAssociatedObject(self, kAxsLiquidGlass26HostBackgroundKey);
+        if (saved) {
+            self.backgroundColor = saved;
+            objc_setAssociatedObject(self, kAxsLiquidGlass26HostBackgroundKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        if (overlay.superview == self && overlay != self.subviews.lastObject) {
+            [self addSubview:overlay]; // moves to front
+        } else if (overlay.superview != self) {
+            [self addSubview:overlay];
+        }
+    } else {
+        // iOS 26 layering: glass BEHIND the host content. An opaque host
+        // background would hide it completely (the old "effect not visible"
+        // bug), so stash the original colour once and go transparent.
+        if (!objc_getAssociatedObject(self, kAxsLiquidGlass26HostBackgroundKey)) {
+            UIColor *original = self.backgroundColor;
+            if (original && CGColorGetAlpha(original.CGColor) > 0.01) {
+                objc_setAssociatedObject(self, kAxsLiquidGlass26HostBackgroundKey, original, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            }
+        }
+        self.backgroundColor = [UIColor clearColor];
+        if (overlay.superview != self || [self.subviews indexOfObject:overlay] != 0) {
+            [self insertSubview:overlay atIndex:0]; // moves to back
+        }
+    }
+    // Panels need fresh backdrop samples when they move/resize.
+    if ([overlay isKindOfClass:[AxsLiquidGlass26MetalGlassView class]]) {
+        [[AxsLiquidGlass26Backdrop shared] requestCapture];
+    }
 }
 
 - (void)axs_liquidglass26_applyContainerGlassWithFlag:(NSString *)flag
-                                         defaultValue:(BOOL)defaultValue
-                                               radius:(CGFloat)radius {
+                                          defaultValue:(BOOL)defaultValue
+                                                radius:(CGFloat)radius {
     AxsLiquidGlass26Config *config = [AxsLiquidGlass26Config axs_liquidglass26_shared];
     if (![config axs_liquidglass26_isEnabled]
         || ![config axs_liquidglass26_boolForKey:flag defaultValue:defaultValue]) {
@@ -75,8 +146,8 @@ static NSHashTable<UIView *> *axs_liquidglass26_hosts(void) {
     }
     [self axs_liquidglass26_installLiquidGlassWithCornerRadius:radius
                                                      intensity:[config axs_liquidglass26_intensity]
-                                                           tint:[config axs_liquidglass26_tintStrength]
-                                                       specular:[config axs_liquidglass26_specularStrength]];
+                                                          tint:[config axs_liquidglass26_tintStrength]
+                                                      specular:[config axs_liquidglass26_specularStrength]];
 }
 
 - (BOOL)axs_liquidglass26_isInsideDockView {
@@ -125,10 +196,18 @@ static NSHashTable<UIView *> *axs_liquidglass26_hosts(void) {
 }
 
 - (void)axs_liquidglass26_removeLiquidGlass {
-    AxsLiquidGlass26GlassView *overlay = [self axs_liquidglass26_liquidOverlay];
+    UIView *overlay = [self axs_liquidglass26_liquidOverlay];
     if (overlay) {
+        if ([overlay isKindOfClass:[AxsLiquidGlass26MetalGlassView class]]) {
+            [[AxsLiquidGlass26Backdrop shared] unregisterPanel:overlay];
+        }
         [overlay removeFromSuperview];
         objc_setAssociatedObject(self, kAxsLiquidGlass26OverlayKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    UIColor *saved = objc_getAssociatedObject(self, kAxsLiquidGlass26HostBackgroundKey);
+    if (saved) {
+        self.backgroundColor = saved;
+        objc_setAssociatedObject(self, kAxsLiquidGlass26HostBackgroundKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
 

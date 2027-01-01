@@ -1,11 +1,14 @@
 #pragma once
 #import <UIKit/UIKit.h>
-#import "AxsLiquidGlass26GlassView.h"
 
 // Installs / updates / removes a liquid-glass overlay on a host view's
 // content. The overlay never takes touch and is reused (no per-layout alloc).
+// With a working Metal pipeline the overlay is a real refraction glass panel
+// (AxsLiquidGlass26MetalGlassView) placed BEHIND the host content (iOS 26
+// layering) unless the glassOnTop preference is enabled; otherwise it falls
+// back to the plain CALayer sheet.
 @interface UIView (AxsLiquidGlass26Liquid)
-- (AxsLiquidGlass26GlassView *)axs_liquidglass26_liquidOverlay;
+- (UIView *)axs_liquidglass26_liquidOverlay;
 - (void)axs_liquidglass26_installLiquidGlassWithCornerRadius:(CGFloat)cornerRadius
                                                   intensity:(CGFloat)intensity
                                                        tint:(CGFloat)tintStrength

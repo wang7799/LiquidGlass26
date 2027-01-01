@@ -10,7 +10,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = AxsLiquidGlass26
 AxsLiquidGlass26_FILES = $(wildcard Hooks/*.xm Sources/*.m)
 AxsLiquidGlass26_CFLAGS = -fobjc-arc -I./Headers -I./Sources
-AxsLiquidGlass26_FRAMEWORKS = UIKit Foundation CoreFoundation
+AxsLiquidGlass26_FRAMEWORKS = UIKit Foundation CoreFoundation Metal MetalKit QuartzCore CoreGraphics
 AxsLiquidGlass26_LIBRARIES = substrate
 
 include $(THEOS_MAKE_PATH)/tweak.mk
