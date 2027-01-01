@@ -20,21 +20,17 @@ static const char *kAxsLiquidGlass26OverlayKey = "axs_liquidglass26_liquidOverla
         overlay = [[AxsLiquidGlass26GlassView alloc] init];
         overlay.frame = self.bounds;
         objc_setAssociatedObject(self, kAxsLiquidGlass26OverlayKey, overlay, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        // Behind all subviews: halo around icons, background for Dock/modules.
-        [self insertSubview:overlay atIndex:0];
+        // ON TOP of the host's content, not behind it. The old build inserted
+        // the sheet at index 0; opaque icon art then covered it completely —
+        // that is why "no liquid effect appeared". As the topmost, non-interactive
+        // subview the sheet tints icons / dock / CC modules like iOS 26 glass.
+        [self addSubview:overlay];
     }
-    BOOL boundsChanged = !CGRectEqualToRect(overlay.frame, self.bounds);
     overlay.frame = self.bounds;
+    // Idempotent + change-detected inside: safe to call from every
+    // layoutSubviews. No spring animations here — animating on every bounds
+    // change spawned a storm of concurrent animations (the stutter source).
     [overlay axs_liquidglass26_updateWithIntensity:intensity cornerRadius:cornerRadius];
-    if (boundsChanged) {
-        // Liquid settle when the host resizes (folder open, jiggle, dock shift).
-        [UIView animateWithDuration:0.45 delay:0.0 usingSpringWithDamping:0.6
-         initialSpringVelocity:0.0 options:UIViewAnimationOptionCurveLinear
-         animations:^{
-            overlay.frame = self.bounds;
-            [overlay axs_liquidglass26_updateWithIntensity:intensity cornerRadius:cornerRadius];
-         } completion:nil];
-    }
 }
 
 - (void)axs_liquidglass26_removeLiquidGlass {

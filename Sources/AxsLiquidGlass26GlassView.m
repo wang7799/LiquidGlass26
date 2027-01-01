@@ -1,9 +1,17 @@
 #import "AxsLiquidGlass26GlassView.h"
 
 @interface AxsLiquidGlass26GlassView ()
-@property (nonatomic, strong) UIVisualEffectView *blurView;
-@property (nonatomic, strong) UIView *specularView;
-@property (nonatomic, strong) CAGradientLayer *specularGradient;
+@property (nonatomic, strong) CAGradientLayer *tintLayer;
+@property (nonatomic, strong) CAGradientLayer *specularLayer;
+@property (nonatomic, strong) CAShapeLayer *rimLayer;
+// Cached inputs; refresh() compares against applied* and early-outs, so
+// repeated layoutSubviews calls (icon paging, jiggle, dock shifts) do no
+// layer work at all unless something actually changed.
+@property (nonatomic, assign) CGFloat lastIntensity;
+@property (nonatomic, assign) CGFloat lastCornerRadius;
+@property (nonatomic, assign) CGFloat appliedIntensity;
+@property (nonatomic, assign) CGFloat appliedRadius;
+@property (nonatomic, assign) CGRect appliedBounds;
 @end
 
 @implementation AxsLiquidGlass26GlassView
@@ -14,79 +22,100 @@
         self.userInteractionEnabled = NO;
         self.backgroundColor = [UIColor clearColor];
         self.opaque = NO;
+        // Clip the three sheets to the rounded rect; no shadow (per-icon
+        // shadows were extra offscreen passes for little visual gain).
+        self.layer.masksToBounds = YES;
 
-        _blurView = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleLight]];
-        _blurView.userInteractionEnabled = NO;
-        [self addSubview:_blurView];
+        _tintLayer = [CAGradientLayer layer];
+        _tintLayer.startPoint = CGPointMake(0.15, 0.0);
+        _tintLayer.endPoint = CGPointMake(0.85, 1.0);
+        [self.layer addSublayer:_tintLayer];
 
-        // Specular highlight: bright top edge fading down, like iOS 26 glass.
-        _specularView = [[UIView alloc] initWithFrame:self.bounds];
-        _specularView.userInteractionEnabled = NO;
-        _specularView.backgroundColor = [UIColor clearColor];
-        _specularGradient = [CAGradientLayer layer];
-        _specularGradient.colors = @[
-            (id)[UIColor colorWithRed:1.0 green:1.0 blue:1.0 alpha:0.45],
-            (id)[UIColor colorWithRed:1.0 green:1.0 blue:1.0 alpha:0.12],
-            (id)[UIColor colorWithRed:1.0 green:1.0 blue:1.0 alpha:0.0],
-        ];
-        _specularGradient.locations = @[@0.0, @0.45, @1.0];
-        _specularGradient.startPoint = CGPointMake(0.5, 0.0);
-        _specularGradient.endPoint = CGPointMake(0.5, 1.0);
-        [_specularView.layer addSublayer:_specularGradient];
-        [self addSubview:_specularView];
+        _specularLayer = [CAGradientLayer layer];
+        _specularLayer.startPoint = CGPointMake(0.5, 0.0);
+        _specularLayer.endPoint = CGPointMake(0.5, 1.0);
+        [self.layer addSublayer:_specularLayer];
 
-        self.layer.shadowColor = [UIColor blackColor].CGColor;
-        self.layer.shadowOpacity = 0.18;
-        self.layer.shadowRadius = 6.0;
-        self.layer.shadowOffset = CGSizeMake(0, 3);
-        _axs_liquidglass26_intensity = 1.0;
+        _rimLayer = [CAShapeLayer layer];
+        _rimLayer.fillColor = [UIColor clearColor].CGColor;
+        _rimLayer.lineWidth = 1.0;
+        [self.layer addSublayer:_rimLayer];
+
+        _lastIntensity = 1.0;
+        _appliedIntensity = -1.0; // force the first refresh
+        _appliedRadius = -1.0;
     }
     return self;
 }
 
-- (void)layoutSubviews {
-    [super layoutSubviews];
-    _blurView.frame = self.bounds;
-    _specularView.frame = self.bounds;
-    _specularGradient.frame = self.bounds;
-    [self axs_liquidglass26_updateWithIntensity:_axs_liquidglass26_intensity
-                                  cornerRadius:self.layer.cornerRadius];
+- (void)axs_liquidglass26_updateWithIntensity:(CGFloat)intensity cornerRadius:(CGFloat)cornerRadius {
+    _lastIntensity = fmax(0.0, fmin(2.0, intensity));
+    _lastCornerRadius = fmax(0.0, cornerRadius);
+    [self axs_liquidglass26_refresh];
 }
 
-- (void)axs_liquidglass26_updateWithIntensity:(CGFloat)intensity cornerRadius:(CGFloat)cornerRadius {
-    intensity = fmax(0.0, fmin(2.0, intensity));
-    _axs_liquidglass26_intensity = intensity;
-    if (intensity <= 0.01) {
-        self.alpha = 0.0;
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    [self axs_liquidglass26_refresh];
+}
+
+- (void)axs_liquidglass26_refresh {
+    CGRect bounds = self.bounds;
+    CGFloat intensity = _lastIntensity;
+    if (intensity <= 0.01 || bounds.size.width < 2.0 || bounds.size.height < 2.0) {
+        if (self.alpha != 0.0) self.alpha = 0.0;
         return;
     }
     self.alpha = 1.0;
-    CGFloat radius = fmax(0.0, cornerRadius * (0.6 + 0.4 * intensity));
-    self.layer.cornerRadius = radius;
-    _blurView.layer.cornerRadius = radius;
-    _blurView.layer.masksToBounds = YES;
-    self.layer.masksToBounds = NO; // keep shadow visible
-    _blurView.layer.masksToBounds = YES;
-    self.layer.borderWidth = 0.75;
-    self.layer.borderColor = [UIColor colorWithRed:1.0 green:1.0 blue:1.0
-                                            alpha:0.25 + 0.25 * intensity].CGColor;
-    _blurView.contentView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.10 * intensity];
-    self.layer.shadowOpacity = 0.12 + 0.08 * intensity;
-    self.layer.shadowRadius = 4.0 + 2.0 * intensity;
-}
 
-- (void)axs_liquidglass26_setPressed:(BOOL)pressed animated:(BOOL)animated {
-    CGFloat scale = pressed ? 0.93 : 1.0;
-    if (!animated) {
-        self.transform = CGAffineTransformMakeScale(scale, scale);
-        return;
+    CGFloat maxRadius = MIN(bounds.size.width, bounds.size.height) * 0.5;
+    CGFloat radius = MIN(maxRadius, _lastCornerRadius * (0.6 + 0.4 * MIN(intensity, 1.5)));
+
+    BOOL geometryChanged = !CGRectEqualToRect(bounds, _appliedBounds)
+                        || fabs(radius - _appliedRadius) > 0.25;
+    BOOL styleChanged = fabs(intensity - _appliedIntensity) > 0.001;
+    if (!geometryChanged && !styleChanged) return;
+
+    self.layer.cornerRadius = radius;
+
+    _tintLayer.frame = bounds;
+    _tintLayer.cornerRadius = radius;
+    _specularLayer.frame = bounds;
+    _specularLayer.cornerRadius = radius;
+
+    CGFloat t = MIN(intensity, 2.0);
+
+    // Neutral glass tint: milky white, slightly cooler and weaker at the
+    // bottom. Alpha stays low so host content remains readable.
+    CGFloat tintAlpha = 0.10 + 0.08 * t; // 0.10 .. 0.26
+    _tintLayer.colors = @[
+        (id)[[UIColor colorWithWhite:1.0 alpha:tintAlpha] CGColor],
+        (id)[[UIColor colorWithRed:0.92 green:0.95 blue:1.0 alpha:tintAlpha * 0.55] CGColor],
+        (id)[[UIColor colorWithWhite:1.0 alpha:tintAlpha * 0.30] CGColor],
+    ];
+    _tintLayer.locations = @[@0.0, @0.55, @1.0];
+
+    // Specular: bright top rim fading out by half height — the iOS 26
+    // "light catching the glass edge" cue.
+    CGFloat specAlpha = 0.28 + 0.16 * t; // 0.28 .. 0.60
+    _specularLayer.colors = @[
+        (id)[[UIColor colorWithWhite:1.0 alpha:specAlpha] CGColor],
+        (id)[[UIColor colorWithWhite:1.0 alpha:specAlpha * 0.35] CGColor],
+        (id)[[UIColor colorWithWhite:1.0 alpha:0.0] CGColor],
+    ];
+    _specularLayer.locations = @[@0.0, @0.28, @0.5];
+
+    // Rim light: 1px inner stroke outlining the sheet.
+    CGFloat rimAlpha = 0.18 + 0.18 * t; // 0.18 .. 0.54
+    _rimLayer.strokeColor = [[UIColor colorWithWhite:1.0 alpha:rimAlpha] CGColor];
+    if (geometryChanged) {
+        CGFloat inset = 0.75;
+        _rimLayer.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(bounds, inset, inset)
+                                                    cornerRadius:MAX(0.0, radius - inset)].CGPath;
+        _appliedBounds = bounds;
+        _appliedRadius = radius;
     }
-    // Liquid spring: under-damped, overshoots slightly then settles.
-    [UIView animateWithDuration:0.45 delay:0.0 usingSpringWithDamping:0.55
-     initialSpringVelocity:0.0 options:UIViewAnimationOptionCurveLinear
-     animations:^{
-        self.transform = CGAffineTransformMakeScale(scale, scale);
-     } completion:nil];
+    _appliedIntensity = intensity;
 }
 
 @end

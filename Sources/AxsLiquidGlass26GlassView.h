@@ -1,10 +1,13 @@
 #pragma once
 #import <UIKit/UIKit.h>
 
-// Liquid-glass surface: blur + tint + specular highlight + edge light.
+// Liquid-glass sheet built from plain CALayers only: tint gradient +
+// specular top light + 1px rim. Deliberately NO UIVisualEffectView — a
+// backdrop-blur view per icon forced the compositor to run dozens of GPU
+// blur passes every frame (the stutter at high intensity). Pure layers
+// cost almost nothing and stay visible because the sheet sits ON TOP of
+// the host content instead of behind opaque icon art.
 // Non-interactive: userInteractionEnabled = NO, never takes touch.
 @interface AxsLiquidGlass26GlassView : UIView
-@property (nonatomic, assign) CGFloat axs_liquidglass26_intensity;
 - (void)axs_liquidglass26_updateWithIntensity:(CGFloat)intensity cornerRadius:(CGFloat)cornerRadius;
-- (void)axs_liquidglass26_setPressed:(BOOL)pressed animated:(BOOL)animated;
 @end
