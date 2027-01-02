@@ -87,7 +87,7 @@ void axsLiquidGlass26SetInjectionDisabled(BOOL disabled) {
 }
 
 - (CGFloat)axs_liquidglass26_blurAmount {
-    return [self axs_liquidglass26_doubleForKey:@"blurAmount" defaultValue:0.6 low:0.0 high:1.0];
+    return [self axs_liquidglass26_doubleForKey:@"blurAmount" defaultValue:0.0 low:0.0 high:1.0];
 }
 
 - (BOOL)axs_liquidglass26_glassOnTop {

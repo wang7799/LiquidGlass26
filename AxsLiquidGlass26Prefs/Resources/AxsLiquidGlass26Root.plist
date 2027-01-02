@@ -121,7 +121,7 @@
             <key>label</key><string>背景模糊</string>
             <key>key</key><string>blurAmount</string>
             <key>defaults</key><string>com.axs.liquidglass26</string>
-            <key>default</key><real>0.6</real>
+            <key>default</key><real>0.0</real>
             <key>min</key><real>0.0</real>
             <key>max</key><real>1.0</real>
             <key>footerText</key><string>玻璃后面背景的模糊程度。0 为完全清晰，1 为深度磨砂。</string>
