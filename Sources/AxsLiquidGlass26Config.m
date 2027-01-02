@@ -91,11 +91,11 @@ void axsLiquidGlass26SetInjectionDisabled(BOOL disabled) {
 }
 
 - (BOOL)axs_liquidglass26_glassOnTop {
-    return [self axs_liquidglass26_boolForKey:@"glassOnTop" defaultValue:NO];
+    return [self axs_liquidglass26_boolForKey:@"glassOnTop" defaultValue:YES];
 }
 
 - (BOOL)axs_liquidglass26_isEnabled {
-    id value = [self axs_liquidglass26_valueForKey:@"enabled" defaultValue:@(NO)];
+    id value = [self axs_liquidglass26_valueForKey:@"enabled" defaultValue:@(YES)];
     return [value isKindOfClass:[NSNumber class]] ? [value boolValue] : NO;
 }
 

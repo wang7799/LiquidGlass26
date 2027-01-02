@@ -3,6 +3,7 @@
 #import "AxsLiquidGlass26Config.h"
 #import "AxsLiquidGlass26Preferences.h"
 #import <Metal/Metal.h>
+#import <objc/runtime.h>
 
 // Mirrors of the MSL uniform structs (identical field order/alignment).
 struct LG26PanelVertexUniforms {
@@ -34,6 +35,7 @@ struct LG26PanelFragmentUniforms {
 
 // Shadow padding in points (web reference: SHADOW_PAD = 20).
 static const CGFloat kAxsLG26ShadowPad = 20.0;
+static const char *kAxsLG26LastLayoutKey = "axs_lg26_lastLayoutSize";
 
 @implementation AxsLiquidGlass26MetalGlassView
 
@@ -80,7 +82,18 @@ static const CGFloat kAxsLG26ShadowPad = 20.0;
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    [self setNeedsDisplay];
+    // Skip the redraw when the size is unchanged: layout runs on every
+    // bounds pass, and unconditional setNeedsDisplay on each icon view was
+    // one of the stutter sources.
+    CGSize size = self.bounds.size;
+    NSValue *last = objc_getAssociatedObject(self, kAxsLG26LastLayoutKey);
+    CGSize lastSize = last ? [last CGSizeValue] : CGSizeZero;
+    if (!CGSizeEqualToSize(size, lastSize)) {
+        objc_setAssociatedObject(self, kAxsLG26LastLayoutKey,
+                                 [NSValue valueWithCGSize:size],
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [self setNeedsDisplay];
+    }
 }
 
 - (void)axs_lg26_backdropUpdated:(NSNotification *)note {

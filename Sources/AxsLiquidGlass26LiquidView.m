@@ -10,6 +10,7 @@
 static const char *kAxsLiquidGlass26OverlayKey = "axs_liquidglass26_liquidOverlay";
 static const char *kAxsLiquidGlass26IconAlphaKey = "axs_liquidglass26_iconAlpha";
 static const char *kAxsLiquidGlass26HostBackgroundKey = "axs_liquidglass26_hostBackground";
+static const char *kAxsLiquidGlass26LastCaptureKey = "axs_liquidglass26_lastCapture";
 
 // Weak registry of every host view that currently carries (or carried) an
 // overlay. Preference changes only post a notification; nothing else tells
@@ -144,9 +145,22 @@ static BOOL axs_liquidglass26_metalAvailable(void) {
             [self insertSubview:overlay atIndex:0]; // moves to back
         }
     }
-    // Panels need fresh backdrop samples when they move/resize.
+    // Panels need fresh backdrop samples when they move/resize. Skip tiny
+    // icon overlays — the shared backdrop is driven by the real panels — and
+    // skip the request entirely when the size is unchanged, which keeps the
+    // icon grid from re-arming a capture on every layout pass.
     if ([overlay isKindOfClass:[AxsLiquidGlass26MetalGlassView class]]) {
-        [[AxsLiquidGlass26Backdrop shared] requestCapture];
+        CGFloat minSide = fmin(self.bounds.size.width, self.bounds.size.height);
+        if (minSide >= 100.0) {
+            NSValue *last = objc_getAssociatedObject(overlay, kAxsLiquidGlass26LastCaptureKey);
+            CGSize lastSize = last ? [last CGSizeValue] : CGSizeZero;
+            if (!last || !CGSizeEqualToSize(lastSize, self.bounds.size)) {
+                objc_setAssociatedObject(overlay, kAxsLiquidGlass26LastCaptureKey,
+                                         [NSValue valueWithCGSize:self.bounds.size],
+                                         OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                [[AxsLiquidGlass26Backdrop shared] requestCapture];
+            }
+        }
     }
 }
 

@@ -14,7 +14,7 @@
             <key>label</key><string>启用插件</string>
             <key>key</key><string>enabled</string>
             <key>defaults</key><string>com.axs.liquidglass26</string>
-            <key>default</key><false/>
+            <key>default</key><true/>
             <key>footerText</key><string>所有改动即时生效，无需注销或重启。</string>
         </dict>
         <dict>
@@ -131,8 +131,8 @@
             <key>label</key><string>玻璃覆盖在内容之上</string>
             <key>key</key><string>glassOnTop</string>
             <key>defaults</key><string>com.axs.liquidglass26</string>
-            <key>default</key><false/>
-            <key>footerText</key><string>默认关闭：玻璃位于图标/Dock 内容下方（iOS 26 原生层级）。打开后玻璃会覆盖在内容上方。</string>
+            <key>default</key><true/>
+            <key>footerText</key><string>默认开启：玻璃覆盖在图标/Dock 内容之上，效果最明显。关闭时玻璃位于内容下方（iOS 26 原生层级）。</string>
         </dict>
     </array>
 </dict>

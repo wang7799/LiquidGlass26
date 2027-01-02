@@ -225,7 +225,7 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
     // Hide panels + host content so the backdrop contains only what is truly
     // behind each panel (port of the web library's per-panel crop isolation).
     NSMutableArray<UIView *> *hiddenViews = [NSMutableArray array];
-    BOOL glassOnTop = [config axs_liquidglass26_boolForKey:@"glassOnTop" defaultValue:NO];
+    BOOL glassOnTop = [config axs_liquidglass26_boolForKey:@"glassOnTop" defaultValue:YES];
     @synchronized (self.panels) {
         for (UIView *panel in self.panels.allObjects) {
             if (panel.window && !panel.hidden) {
