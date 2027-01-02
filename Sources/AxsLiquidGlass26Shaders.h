@@ -14,10 +14,24 @@
 extern "C" {
 #endif
 
+// BLOCKING: compiles the MSL library on first call (dispatch_once) and
+// waits for it. Only safe on background threads (the %ctor pre-warm).
 id<MTLLibrary> AxsLiquidGlass26MetalLibrary(void);
+
+// NON-BLOCKING availability check: returns the compiled library only once
+// the background pre-compile finished (nil while it is still running, or
+// when compilation failed). Layout-pass code MUST use this instead of the
+// blocking variant — a dispatch_once stall on the main thread during
+// SpringBoard launch tripped the launch watchdog and caused respring loops.
+id<MTLLibrary> AxsLiquidGlass26MetalLibraryIfReady(void);
 
 // System default Metal device (cached; nil on devices without Metal).
 id<MTLDevice> AxsLiquidGlass26MetalDevice(void);
+
+// Posted on the main queue once the MSL compile finished (success OR
+// failure). Hosts observe it to upgrade from the CALayer fallback to the
+// real Metal glass on the next layout pass.
+FOUNDATION_EXPORT NSNotificationName const AxsLiquidGlass26MetalLibraryReadyNotification;
 
 // Shader entry point names.
 extern NSString *const AxsLiquidGlass26PanelVertexFn;

@@ -2,6 +2,13 @@
 
 #import <Foundation/Foundation.h>
 
+// Launch-guard state (wired in AxsLiquidGlass26Main.xm %ctor). The guard
+// counts consecutive fast SpringBoard launches; when they indicate a crash
+// loop it stands the glass down for an hour so the device recovers on its
+// own instead of respringing forever. All hook entry points must honour it.
+FOUNDATION_EXPORT BOOL axsLiquidGlass26InjectionDisabled(void);
+FOUNDATION_EXPORT void axsLiquidGlass26SetInjectionDisabled(BOOL disabled);
+
 @interface AxsLiquidGlass26Config : NSObject
 + (instancetype)axs_liquidglass26_shared;
 - (BOOL)axs_liquidglass26_isEnabled;

@@ -21,22 +21,33 @@ static NSHashTable<UIView *> *axs_liquidglass26_hosts(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         table = [NSHashTable weakObjectsHashTable];
-        [[NSNotificationCenter defaultCenter] addObserverForName:AxsLiquidGlass26PreferencesChanged
-                                                          object:nil
-                                                           queue:[NSOperationQueue mainQueue]
-                                                      usingBlock:^(NSNotification *note) {
+        void (^refreshBlock)(NSNotification *) = ^(NSNotification *note) {
             for (UIView *host in table.allObjects) {
                 [host setNeedsLayout];
             }
-        }];
+        };
+        [[NSNotificationCenter defaultCenter] addObserverForName:AxsLiquidGlass26PreferencesChanged
+                                                          object:nil
+                                                           queue:[NSOperationQueue mainQueue]
+                                                      usingBlock:refreshBlock];
+        // The MSL library finished compiling (success or failure): re-run
+        // install so hosts currently showing the CALayer fallback upgrade to
+        // the real Metal glass (or stay on it if compilation failed).
+        [[NSNotificationCenter defaultCenter] addObserverForName:AxsLiquidGlass26MetalLibraryReadyNotification
+                                                          object:nil
+                                                           queue:[NSOperationQueue mainQueue]
+                                                      usingBlock:refreshBlock];
     });
     return table;
 }
 
-// Metal pipeline availability is checked once per install call; the library
-// compiles lazily and caches itself, so this is just a nil check afterwards.
+// Non-blocking availability check. The MSL pre-compile runs on a utility
+// queue from %ctor; until it finishes this returns NO and the (stable)
+// CALayer fallback renders. The blocking library getter must NEVER be called
+// from a layout pass: a dispatch_once stall on the main thread during
+// SpringBoard launch tripped the launch watchdog → respring loop.
 static BOOL axs_liquidglass26_metalAvailable(void) {
-    if (!AxsLiquidGlass26MetalLibrary()) return NO;
+    if (!AxsLiquidGlass26MetalLibraryIfReady()) return NO;
     if (!AxsLiquidGlass26MetalDevice()) return NO;
     return YES;
 }
@@ -51,6 +62,10 @@ static BOOL axs_liquidglass26_metalAvailable(void) {
                                                    intensity:(CGFloat)intensity
                                                         tint:(CGFloat)tintStrength
                                                     specular:(CGFloat)specularStrength {
+    if (axsLiquidGlass26InjectionDisabled()) {
+        [self axs_liquidglass26_removeLiquidGlass];
+        return;
+    }
     if (intensity <= 0.01 || self.bounds.size.width < 8.0 || self.bounds.size.height < 8.0) {
         [self axs_liquidglass26_removeLiquidGlass];
         return;

@@ -9,6 +9,7 @@
 #import "AxsLiquidGlass26Shaders.h"
 #import <Metal/Metal.h>
 #import <Foundation/Foundation.h>
+#import <os/lock.h>
 
 NSString *const AxsLiquidGlass26PanelVertexFn = @"axs_lg26_panel_vertex";
 NSString *const AxsLiquidGlass26PanelFragmentFn = @"axs_lg26_panel_fragment";
@@ -286,19 +287,43 @@ id<MTLDevice> AxsLiquidGlass26MetalDevice(void) {
     return device;
 }
 
+NSNotificationName const AxsLiquidGlass26MetalLibraryReadyNotification = @"com.axs.liquidglass26.metalLibraryReady";
+
+// Cached library handle, guarded by the lock below. Written exactly once,
+// after the compile finished; read by IfReady from any thread without
+// ever waiting for the compile.
+static os_unfair_lock axsLG26LibraryLock = OS_UNFAIR_LOCK_INIT;
+static id<MTLLibrary> axsLG26LibraryCached;
+
+id<MTLLibrary> AxsLiquidGlass26MetalLibraryIfReady(void) {
+    os_unfair_lock_lock(&axsLG26LibraryLock);
+    id<MTLLibrary> library = axsLG26LibraryCached;
+    os_unfair_lock_unlock(&axsLG26LibraryLock);
+    return library;
+}
+
 id<MTLLibrary> AxsLiquidGlass26MetalLibrary(void) {
-    static id<MTLLibrary> library;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         id<MTLDevice> device = AxsLiquidGlass26MetalDevice();
-        if (!device) return;
-        MTLCompileOptions *options = [MTLCompileOptions new];
-        options.fastMathEnabled = YES;
-        NSError *error = nil;
-        library = [device newLibraryWithSource:AxsLG26ShaderSourceString() options:options error:&error];
-        if (!library) {
-            NSLog(@"[AxsLiquidGlass26] MSL compile failed: %@", error.localizedDescription);
+        if (device) {
+            MTLCompileOptions *options = [MTLCompileOptions new];
+            options.fastMathEnabled = YES;
+            NSError *error = nil;
+            id<MTLLibrary> library = [device newLibraryWithSource:AxsLG26ShaderSourceString() options:options error:&error];
+            if (!library) {
+                NSLog(@"[AxsLiquidGlass26] MSL compile failed: %@", error.localizedDescription);
+            }
+            os_unfair_lock_lock(&axsLG26LibraryLock);
+            axsLG26LibraryCached = library;
+            os_unfair_lock_unlock(&axsLG26LibraryLock);
         }
+        // Wake every layout pass so hosts can upgrade from the CALayer
+        // fallback as soon as the compile finished (success or failure).
+        // Never post synchronously: callers may be on the utility queue.
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [[NSNotificationCenter defaultCenter] postNotificationName:AxsLiquidGlass26MetalLibraryReadyNotification object:nil];
+        });
     });
-    return library;
+    return AxsLiquidGlass26MetalLibraryIfReady();
 }

@@ -14,6 +14,18 @@ static void axs_liquidglass26_preferencesDidChange(CFNotificationCenterRef cente
     });
 }
 
+// Written exactly once from %ctor (dylib load, before any hook runs), read
+// from the main thread afterwards — no synchronisation needed in practice.
+static BOOL axsLiquidGlass26InjectionDisabledFlag = NO;
+
+BOOL axsLiquidGlass26InjectionDisabled(void) {
+    return axsLiquidGlass26InjectionDisabledFlag;
+}
+
+void axsLiquidGlass26SetInjectionDisabled(BOOL disabled) {
+    axsLiquidGlass26InjectionDisabledFlag = disabled;
+}
+
 @implementation AxsLiquidGlass26Config
 
 + (instancetype)axs_liquidglass26_shared {

@@ -98,6 +98,7 @@ static const CGFloat kAxsLG26ShadowPad = 20.0;
 }
 
 - (void)drawInMTKView:(MTKView *)view {
+    if (axsLiquidGlass26InjectionDisabled()) return;
     AxsLiquidGlass26Backdrop *backdrop = [AxsLiquidGlass26Backdrop shared];
     id<MTLTexture> sharp = backdrop.sharpTexture;
     id<MTLTexture> blurTex = backdrop.blurTexture;

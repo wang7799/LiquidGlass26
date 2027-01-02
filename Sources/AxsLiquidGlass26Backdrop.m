@@ -114,7 +114,9 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
         if (cached) return cached;
     }
     if (!self.device) return nil;
-    id<MTLLibrary> library = AxsLiquidGlass26MetalLibrary();
+    // Non-blocking: if the library is still compiling, bail and let the next
+    // redraw retry. Never stall the render thread on dispatch_once.
+    id<MTLLibrary> library = AxsLiquidGlass26MetalLibraryIfReady();
     if (!library) return nil;
     id<MTLFunction> vertexFn = [library newFunctionWithName:AxsLiquidGlass26PanelVertexFn];
     id<MTLFunction> fragmentFn = [library newFunctionWithName:AxsLiquidGlass26PanelFragmentFn];
@@ -143,7 +145,8 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
 - (nullable id<MTLRenderPipelineState>)blurPipelineStateWithFormat:(MTLPixelFormat)format {
     if (_blurPipeline) return _blurPipeline;
     if (!self.device) return nil;
-    id<MTLLibrary> library = AxsLiquidGlass26MetalLibrary();
+    // Non-blocking, same reason as the panel pipeline above.
+    id<MTLLibrary> library = AxsLiquidGlass26MetalLibraryIfReady();
     if (!library) return nil;
     id<MTLFunction> vertexFn = [library newFunctionWithName:AxsLiquidGlass26BlurVertexFn];
     id<MTLFunction> fragmentFn = [library newFunctionWithName:AxsLiquidGlass26BlurFragmentFn];
@@ -171,24 +174,41 @@ static const NSTimeInterval kAxsLG26MinCaptureInterval = 0.35;
         });
         return;
     }
+    [self axs_lg26_scheduleCaptureAfter:0.0];
+}
+
+// Capture ALWAYS runs on a later main-queue turn, never synchronously.
+// captureNow force-layouts and force-displays the whole window tree
+// (drawViewHierarchyInRect); invoking that synchronously from inside a
+// layoutSubviews hook re-entered UIKit mid-layout and crashed SpringBoard
+// at launch (the respring-loop bug). Even a 0-delay dispatch_async guarantees
+// we have left the current layout pass before snapshotting. The min-interval
+// throttle re-arms via scheduleCaptureAfter instead of blocking.
+- (void)axs_lg26_scheduleCaptureAfter:(NSTimeInterval)delay {
     if (self.captureScheduled) return;
-    NSTimeInterval now = CACurrentMediaTime();
-    if (now - self.lastCaptureTime < kAxsLG26MinCaptureInterval) {
-        self.captureScheduled = YES;
-        __weak typeof(self) weakSelf = self;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kAxsLG26MinCaptureInterval - (now - self.lastCaptureTime)) * NSEC_PER_SEC)),
-                       dispatch_get_main_queue(), ^{
-            weakSelf.captureScheduled = NO;
-            [weakSelf requestCapture];
-        });
-        return;
-    }
-    self.lastCaptureTime = now;
-    [self captureNow];
+    self.captureScheduled = YES;
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MAX(0.0, delay) * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) return;
+        strongSelf.captureScheduled = NO;
+        NSTimeInterval now = CACurrentMediaTime();
+        if (strongSelf.lastCaptureTime > 0.0) {
+            NSTimeInterval since = now - strongSelf.lastCaptureTime;
+            if (since < kAxsLG26MinCaptureInterval) {
+                [strongSelf axs_lg26_scheduleCaptureAfter:(kAxsLG26MinCaptureInterval - since)];
+                return;
+            }
+        }
+        strongSelf.lastCaptureTime = CACurrentMediaTime();
+        [strongSelf captureNow];
+    });
 }
 
 - (void)captureNow {
     if (!self.device || !self.commandQueue) return;
+    if (axsLiquidGlass26InjectionDisabled()) return;
     AxsLiquidGlass26Config *config = [AxsLiquidGlass26Config axs_liquidglass26_shared];
     if (![config axs_liquidglass26_isEnabled]) return;
 
